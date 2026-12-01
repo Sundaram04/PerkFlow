@@ -1,3 +1,4 @@
+
 package com.perkflow.customer.service;
 
 import com.perkflow.customer.dto.CustomerPageResponse;
@@ -40,6 +41,7 @@ public class CustomerService {
         try {
             Customer customer = customerRepository.saveAndFlush(
                     new Customer(request.name(), request.email()));
+
             return toResponse(customer);
         } catch (DataIntegrityViolationException exception) {
             if (hasUniqueViolationSqlState(exception)) {
@@ -78,6 +80,7 @@ public class CustomerService {
 
         Page<Customer> customerPage = customerRepository.findAll(
                 PageRequest.of(page, size, Sort.by(sortDirection, sortBy)));
+
         return new CustomerPageResponse(
                 customerPage.getContent().stream()
                         .map(this::toResponse)
@@ -126,12 +129,16 @@ public class CustomerService {
 
     private boolean hasUniqueViolationSqlState(Throwable throwable) {
         Throwable cause = throwable;
+
         while (cause != null) {
-            if (cause instanceof SQLException sqlException && "23505".equals(sqlException.getSQLState())) {
+            if (cause instanceof SQLException sqlException
+                    && "23505".equals(sqlException.getSQLState())) {
                 return true;
             }
+
             cause = cause.getCause();
         }
+
         return false;
     }
 }
