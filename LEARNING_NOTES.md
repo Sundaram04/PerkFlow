@@ -1,6 +1,6 @@
 # Learning Notes
 
-This document summarizes implemented Group 1 and Group 2 concepts. Product ideas and later-group technologies are labeled as future work; they are not described as existing features.
+This document summarizes implemented Group 1–3 concepts. Product ideas and later-group technologies are labeled as future work; they are not described as existing features. The user reported local verification for Group 3 retrieval and profile update; local verification of deletion, listing, and Part 5 hardening is pending.
 
 ## Group 1 implementation summary
 
@@ -74,7 +74,7 @@ $env:PERKFLOW_DISPLAY_NAME = "PerkFlow Override Check"
 Remove-Item Env:SERVER_PORT, Env:PERKFLOW_ENVIRONMENT, Env:PERKFLOW_DISPLAY_NAME
 ```
 
-The Group 1 tasks did not implement a database, API business routes, security, messaging, or microservices. Group 2 (Database & Persistence) is complete and verified; its persistence and customer registration work is described below. The latest full suite passed all 22 tests.
+At the end of Group 1, the project had no database or business API routes. Group 2 (Database & Persistence) is complete and verified; its persistence and customer registration work is described below. The latest reported full Group 2 suite passed all 22 tests. Group 3 adds customer service endpoints; retrieval and profile update were reported as locally verified, while later Group 3 parts remain pending verification.
 
 ## Group 2, Task 1: PostgreSQL Setup & Database Connectivity
 
@@ -165,3 +165,23 @@ The controller delegates to `CustomerService`. Its `@Transactional` method check
 The latest full suite passed all 8 `CustomerRegistrationIntegrationTest` cases. It verifies HTTP 201, persisted ID/name/email after a database reload, blank and malformed input, missing fields, malformed JSON, duplicate-email conflict, and both maximum lengths. The 2 `CustomerServiceTest` cases passed for PostgreSQL SQLSTATE `23505` conflict mapping and propagation of unrelated `23502` integrity errors.
 
 The user's local PostgreSQL database has V1 and V2 successfully applied. The latest full suite passed 22/22; Flyway reports current version 2 with no pending migrations, and Hibernate validates the migrated schema.
+
+## Group 3: Customer service APIs — implemented; partial verification reported
+
+### REST boundary, DTOs, and validation
+
+`CustomerController` exposes registration, retrieval, profile update, deletion, and listing under `/api/v1/customers`. Request bodies use `CustomerRegistrationRequest` and `CustomerProfileUpdateRequest`; responses use `CustomerResponse` or `CustomerPageResponse`. Returning DTOs keeps persistence details such as the `@Version` field out of JSON. `@Valid` applies `@NotBlank`, `@Email`, and `@Size` constraints to request records. Registration names and update names are limited to 100 characters; registration email is limited to 254 characters.
+
+### Transactions and persistence behavior
+
+`CustomerService` owns business operations and calls `CustomerRepository`. Registration uses `saveAndFlush()` so it can translate SQLSTATE `23505` from the database unique constraint into a 409 conflict, including a concurrent duplicate that passes the earlier email check. Retrieval and listing use read-only transactions. Rename/profile update and deletion use transactions so managed entity changes and deletes are applied together.
+
+### Database-side pagination and input allowlists
+
+The list service calls `findAll(Pageable)` with `PageRequest`, so the database applies offset, limit, sort, and count. Page numbering starts at zero; defaults are page 0, size 10, sort by `id`, ascending. The service caps size at 100 and accepts only `id`, `name`, and `email` for sorting. Direction accepts `asc` or `desc`, case-insensitively. The `CustomerPageResponse` reports content, current page, page size, total elements, total pages, and first/last flags.
+
+Invalid ranges and unsupported sorting options raise `BadRequestException`. Spring type-conversion failures such as a nonnumeric page are handled by `GlobalExceptionHandler` with the same 400 `ApiErrorResponse` envelope used for malformed JSON and bean-validation failures. Missing customers map to 404, duplicate email to 409, and unexpected exceptions to a generic 500 response that does not expose exception details.
+
+### Test status
+
+Integration and unit tests are present for registration, retrieval, profile update, deletion, listing/pagination/sorting, SQLSTATE conflict mapping, and exception handling. The user reported local verification for retrieval and profile update; no output/counts are recorded here. Deletion, listing, and Part 5 hardening tests have not been reported as run. See `PROGRESS.md` for exact commands and status; no result is inferred for the pending tests.

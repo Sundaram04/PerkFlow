@@ -17,9 +17,9 @@
 - Logging: SLF4J API and Logback are available through Spring Boot's logging starter brought in by the Web starter; application and profile logging levels are properties-driven.
 - Version control: Git repository on branch `main`, with the origin remote `https://github.com/Sundaram04/PerkFlow.git`.
 
-## Planned or not selected
+## Roadmap and verification status
 
-- Group 2 is titled Database & Persistence and is complete and verified. It includes PostgreSQL/JDBC connectivity, `Customer` with `@Version`, `CustomerRepository`, Flyway V1/V2, Hibernate `validate` with clean disabled, and customer registration with Bean Validation and transactional service persistence. The latest PostgreSQL-backed full suite passed 22/22; Flyway reports version 2 with no pending migrations. Customer profile retrieval/update APIs are not implemented.
+- Group 2 is titled Database & Persistence and is complete and verified. It includes PostgreSQL/JDBC connectivity, `Customer` with `@Version`, `CustomerRepository`, Flyway V1/V2, Hibernate `validate` with clean disabled, and customer registration with Bean Validation and transactional service persistence. The reported PostgreSQL-backed Group 2 suite passed 22/22; Flyway reports version 2 with no pending migrations. Group 3 customer retrieval, profile update, deletion, and paginated listing APIs are implemented. Retrieval and update were reported locally verified; deletion/listing and hardening test results remain pending.
 - The original project brief names PostgreSQL, Kafka, RabbitMQ, and distributed systems as longer-term learning interests. They are not dependencies or implemented architecture. The detailed mapping of these technologies to later groups is not recorded in the repository.
 - Microservices, authentication/security, caching, business APIs, and notification delivery are future possibilities, not current features.
 

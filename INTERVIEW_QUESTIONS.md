@@ -52,7 +52,7 @@ No. `pom.xml` configures Java release 21, but recorded verification used Java 26
 
 ### What is the difference between JPA, Hibernate, and Spring Data JPA?
 
-JPA is the Jakarta Persistence API specification. Hibernate is the ORM provider implementing that API. Spring Data JPA adds repository abstractions on top of JPA; the dependency is present, but this task does not define a repository.
+JPA is the Jakarta Persistence API specification. Hibernate is the ORM provider implementing that API. Spring Data JPA adds repository abstractions on top of JPA; `CustomerRepository` extends `JpaRepository<Customer, Long>` for CRUD, derived queries, and paginated reads.
 
 ### What is ORM?
 
@@ -72,4 +72,20 @@ Transient entities are new and untracked; managed entities belong to a persisten
 
 ### How does Hibernate validate the Flyway-managed schema?
 
-The persistence lifecycle test uses the configured PostgreSQL database. Flyway owns schema creation, and Hibernate uses `ddl-auto=validate`; the test does not generate or drop the schema. The latest Surefire reports show 22 tests passed with no failures, errors, or skips, including PostgreSQL connectivity, persistence, repository, migration, registration, and service cases.
+The persistence lifecycle test uses the configured PostgreSQL database. Flyway owns schema creation, and Hibernate uses `ddl-auto=validate`; the test does not generate or drop the schema. The reported Group 2 baseline suite had 22 passing tests. The user reported local verification for Group 3 retrieval and profile update; deletion, listing, and hardening test results remain pending.
+
+### How does customer registration handle concurrent duplicate emails?
+
+The service first checks `existsByEmail` for a direct conflict response. It also calls `saveAndFlush()` and inspects nested SQL exceptions for PostgreSQL SQLSTATE `23505`, so a database unique-constraint race is mapped to HTTP 409. Other integrity errors are rethrown.
+
+### Why return DTOs instead of the `Customer` entity?
+
+The controller returns `CustomerResponse` for single-customer operations and `CustomerPageResponse` for listing. This keeps persistence-only fields such as the optimistic-lock `version` out of the API and makes request validation explicit.
+
+### How does the customer list endpoint protect pagination and sorting?
+
+The service builds a Spring Data `PageRequest` and lets PostgreSQL perform paging and sorting. Page numbers start at zero, the default is page 0 with size 10, and size is capped at 100. Only `id`, `name`, and `email` are accepted as sort fields; direction must be `asc` or `desc`.
+
+### Which transaction settings are used for customer operations?
+
+Registration, profile rename/update, and deletion run in transactions. Retrieval by ID and paginated listing use read-only transactions. This keeps writes atomic and signals that read operations do not modify persistent state.
