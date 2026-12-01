@@ -74,7 +74,7 @@ $env:PERKFLOW_DISPLAY_NAME = "PerkFlow Override Check"
 Remove-Item Env:SERVER_PORT, Env:PERKFLOW_ENVIRONMENT, Env:PERKFLOW_DISPLAY_NAME
 ```
 
-The Group 1 tasks did not implement a database, API business routes, security, messaging, or microservices. Group 2 (Database & Persistence) is in progress; its implemented persistence work is described below.
+The Group 1 tasks did not implement a database, API business routes, security, messaging, or microservices. Group 2 (Database & Persistence) is complete and verified; its persistence and customer registration work is described below. The latest full suite passed all 22 tests.
 
 ## Group 2, Task 1: PostgreSQL Setup & Database Connectivity
 
@@ -117,7 +117,7 @@ Task 1 verification is recorded as complete: the committed PostgreSQL connectivi
 
 The resolved dependency tree shows Spring Data JPA 3.5.16 and Hibernate ORM 6.6.53.Final. The Spring Boot parent manages these versions; `pom.xml` does not pin them independently.
 
-`Customer` has a `Long` identifier, required `name` up to 100 characters, and required unique `email` up to 254 characters. `@Entity` marks it as persistent; `@Table` names its table; `@Id` marks the primary key; `@GeneratedValue(strategy = IDENTITY)` delegates key generation to the database identity column; and `@Column` sets nullability, uniqueness, and lengths. A protected no-argument constructor allows the persistence provider to instantiate the entity. No relationships or business methods are added.
+`Customer` has a `Long` identifier, required `name` up to 100 characters, required unique `email` up to 254 characters, and a `Long version` field annotated with `@Version`. `@Entity` marks it as persistent; `@Table` names its table; `@Id` marks the primary key; `@GeneratedValue(strategy = IDENTITY)` delegates key generation to the database identity column; and `@Column` sets nullability, uniqueness, and lengths. A protected no-argument constructor allows the persistence provider to instantiate the entity. The later Group 2 Task 5 registration work adds a `renameTo` domain method; no relationships are mapped.
 
 ### EntityManager and persistence context
 
@@ -136,7 +136,7 @@ At Task 2, the integration test used a test-only `create-drop` setting to demons
 
 ### Verification status
 
-The dedicated PostgreSQL-backed JPA lifecycle test passed: it persisted a new customer, flushed it, cleared the persistence context, reloaded and checked its values, detached it, then removed it and verified it was absent. The complete test suite passed with 6 tests, 0 failures, 0 errors, and 0 skips. The Maven process must have `SPRING_DATASOURCE_PASSWORD` available and PostgreSQL listening on `localhost:5432`; no credential value belongs in the source tree or chat. See `PROGRESS.md` for the report summary.
+The dedicated PostgreSQL-backed JPA lifecycle test passed in the latest full suite: 1 test, 0 failures, 0 errors, 0 skips. It persisted a customer, flushed it, cleared the persistence context, reloaded and checked its values, detached it, then removed it and verified it was absent. The full suite recorded 22 tests, all passing. The Maven process must have `SPRING_DATASOURCE_PASSWORD` available; no credential value belongs in the source tree or chat. See `PROGRESS.md` for per-task results.
 
 ## Group 2, Task 3: Spring Data JPA repositories and relationships
 
@@ -146,12 +146,22 @@ The repository integration test uses the real configured PostgreSQL DataSource, 
 
 No relationship is mapped because `Customer` remains the only domain entity. A future related entity should own its foreign key when the relationship is many-to-one; lazy fetching and no cascade are the starting assumptions, subject to the actual aggregate ownership and lifecycle. The mapping itself is deferred until that domain entity exists.
 
-Task 3 repository verification was pending before Flyway was introduced. It must be rerun with the migration-managed schema as part of Task 4 verification. The test shell needs `SPRING_DATASOURCE_PASSWORD` and PostgreSQL on `localhost:5432`; never put the credential in tracked files.
+The latest full suite ran the repository class against the migration-managed PostgreSQL schema: 5 tests, 0 failures, 0 errors, 0 skips. Coverage includes generated IDs, derived email/name queries, existence, absent email, and deletion. Never put the database credential in tracked files.
 
 ## Group 2, Task 4: Flyway database migrations
 
-Flyway is the schema versioning and migration tool. The application has a versioned SQL migration at `src/main/resources/db/migration/V1__create_customers_table.sql`. Spring Boot detects Flyway and applies pending migrations during startup, recording successful versions in `flyway_schema_history`. PostgreSQL support is provided by Flyway's PostgreSQL database module in addition to `flyway-core`.
+Flyway is the schema versioning and migration tool. V1 at `src/main/resources/db/migration/V1__create_customers_table.sql` creates the customer table. V2 at `V2__add_customer_version.sql` adds `version BIGINT NOT NULL DEFAULT 0`. V2's SQL is restored from existing commit `4f0dbc7` because it is already applied in the user's database. Spring Boot applies pending migrations at startup and records successful versions in `flyway_schema_history`.
 
-The V1 migration creates the `customers` table using a generated identity primary key and the same required name/email column lengths and email uniqueness as the `Customer` entity. A future schema change should be another versioned migration rather than an edit to an already applied migration.
+V1 creates `customers` with an identity primary key, required name/email fields, and unique email. V2 adds a required version column defaulting to zero. The `@Version` annotation on the matching entity field enables Hibernate optimistic locking. Future schema changes should use a new migration instead of editing an applied migration.
 
-Hibernate's `spring.jpa.hibernate.ddl-auto=validate` checks that the entity mapping agrees with the schema and does not generate DDL. The previous test-specific `create-drop` overrides were removed so integration tests exercise the same migration-owned schema. `spring.flyway.clean-disabled=true` prevents Flyway's destructive clean operation. The migration integration test checks for a successful V1 row in `flyway_schema_history` and the `customers` table. Its PostgreSQL verification is pending because the current tool environment has no configured datasource password or local PostgreSQL listener.
+Hibernate's `spring.jpa.hibernate.ddl-auto=validate` checks that the entity mapping agrees with the schema and does not generate DDL. Test-specific `create-drop` overrides were removed so integration tests exercise the migration-owned schema. `spring.flyway.clean-disabled=true` prevents Flyway clean. The migration test verifies both successful versions, current V2 with no pending migrations, and the complete expected schema. The latest local PostgreSQL-backed full suite passed all 22 tests, including this migration test.
+
+## Group 2, Task 5: Customer registration — VERIFIED
+
+`POST /api/v1/customers` accepts a `CustomerRegistrationRequest` and uses `@Valid` to apply `@NotBlank`, `@Email`, and `@Size` constraints. It returns HTTP 201 with a `CustomerResponse`; API responses do not expose the JPA entity.
+
+The controller delegates to `CustomerService`. Its `@Transactional` method checks for an existing email, saves and flushes a new `Customer` through `CustomerRepository`, and maps it to the response DTO. The precheck provides a clear common-case conflict response. The database unique constraint remains necessary because concurrent requests can both pass the precheck. The service maps PostgreSQL unique-violation SQL state `23505` to `ConflictException`, which shared advice maps to HTTP 409. Validation and malformed JSON map to HTTP 400.
+
+The latest full suite passed all 8 `CustomerRegistrationIntegrationTest` cases. It verifies HTTP 201, persisted ID/name/email after a database reload, blank and malformed input, missing fields, malformed JSON, duplicate-email conflict, and both maximum lengths. The 2 `CustomerServiceTest` cases passed for PostgreSQL SQLSTATE `23505` conflict mapping and propagation of unrelated `23502` integrity errors.
+
+The user's local PostgreSQL database has V1 and V2 successfully applied. The latest full suite passed 22/22; Flyway reports current version 2 with no pending migrations, and Hibernate validates the migrated schema.

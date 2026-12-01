@@ -25,6 +25,7 @@
 - Map `Customer` with Jakarta Persistence annotations and a protected no-argument constructor. Use a database-generated identity key and required, bounded name/email columns; email is unique.
 - Demonstrate persistence through `EntityManager`, so the persistence context and lifecycle are visible without adding a production service/repository or REST API.
 - At Task 2, scope Hibernate `create-drop` to the integration test's `@SpringBootTest` properties. This temporary test strategy was superseded by Task 4's Flyway-owned schema and Hibernate `validate` setting.
+- The existing V2 migration SQL and matching `@Version Long version` mapping from commit `4f0dbc7` are restored together because V2 is already applied in the user's database. `@Version` lets Hibernate manage optimistic locking; the database version column is not exposed by the registration response DTO.
 
 ## Group 2, Task 3: repositories and relationships
 
@@ -39,7 +40,15 @@
 - Add both Flyway core and its PostgreSQL database module, with versions managed by the Spring Boot dependency management.
 - Set Hibernate to `validate` so ORM startup checks the migration-created schema without modifying it. Remove test-only `create-drop` settings so integration tests use the same migration path as the application.
 - Explicitly disable Flyway clean. Do not run destructive schema operations as part of application startup or tests.
+- Preserve V1 and V2 as already-applied migration files. Verify migration history and the complete resulting table metadata rather than editing either migration.
+
+## Group 2, Task 5: customer registration
+
+- Keep request and response DTOs separate from the JPA entity; validate request fields at the MVC boundary with Bean Validation.
+- Put registration orchestration in a transactional `@Service`, and persist with the existing Spring Data repository.
+- Check for an existing email for a clear conflict response, while retaining the database unique constraint as the final integrity guard against concurrent requests. Map unique-violation SQL state `23505` to HTTP 409.
+- Return HTTP 201 with a response DTO. The latest full suite passed all eight registration integration tests and both focused service tests, including SQLSTATE `23505` handling and propagation of unrelated integrity violations.
 
 ## Deliberately not decided or implemented
 
-PostgreSQL and Hibernate/JPA are selected for local connectivity and the first entity mapping. The project has one Spring Data repository interface but no production CRUD routes, business service layer, schema migrations, authentication, microservices, caching, or messaging. Group 2 is in progress; later tasks have not started. Kafka and RabbitMQ appear as future learning interests in the initial brief, not as technology decisions. The repository does not contain the detailed original 16-group roadmap or a Definition of Done; the tracker notes this rather than reconstructing either from assumptions.
+PostgreSQL and Hibernate/JPA are selected for local connectivity and the first entity mapping. The project has one Spring Data repository interface, a customer registration route and service, and V1/V2 Flyway migrations. Group 2 is verified complete with 22 passing tests; V1/V2 are applied, Flyway has no pending migrations, and Hibernate validation remains enabled. Customer retrieval and profile update, authentication, microservices, caching, and messaging are not implemented. Kafka and RabbitMQ appear as future learning interests in the initial brief, not as technology decisions. The repository does not contain detailed scopes for Groups 4–16 or a Definition of Done; the tracker records this rather than reconstructing either from assumptions.

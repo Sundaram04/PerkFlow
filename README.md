@@ -4,7 +4,7 @@ PerkFlow is a Java/Spring learning project for a rewards platform. The long-term
 
 ## Current status
 
-Group 1, Project Foundation & Environment, is complete. Group 2, Database & Persistence, is in progress. PostgreSQL JDBC connectivity, a `Customer` JPA entity, `CustomerRepository`, and Flyway migration V1 are implemented. Hibernate validates the Flyway-managed schema. Group 2 Tasks 3 and 4 PostgreSQL verification is pending. There is no customer service or CRUD API. There are no production business endpoints, authentication components, or messaging systems.
+Group 1, Project Foundation & Environment, and Group 2, Database & Persistence, are complete. The latest PostgreSQL-backed full suite passed 22/22 tests. Flyway V1/V2 are applied with no pending migrations, and Hibernate validates the schema. V2 adds `version BIGINT NOT NULL DEFAULT 0`, paired with JPA `@Version`. Registration exposes `POST /api/v1/customers`, validates request fields, persists through a service, and maps duplicate email to HTTP 409. Customer profile retrieval and update APIs are not implemented. Authentication and messaging are not implemented.
 
 ## Current technologies
 
@@ -25,8 +25,8 @@ See [TECH_STACK.md](TECH_STACK.md) for implemented, planned, and supporting tech
 .\mvnw.cmd spring-boot:run
 ```
 
-The default server port is 8081. There is no production endpoint, so the root URL is not an implemented application API.
-The full application test suite needs the local PostgreSQL setup and `SPRING_DATASOURCE_PASSWORD` described below. Flyway applies versioned schema migrations at startup; Hibernate validates the mapped schema and does not create or update it. Flyway clean is disabled.
+The default server port is 8081. Customer registration is available at `/api/v1/customers`; the root URL itself is not an application API.
+The local PostgreSQL-backed full application test suite passed 22 tests with no failures, errors, or skips. Flyway applies versioned schema migrations at startup; V1 and V2 are applied with no pending migrations. Hibernate validates the mapped schema and does not create or update it. Flyway clean is disabled.
 
 ## Local PostgreSQL setup
 
@@ -47,10 +47,12 @@ The common datasource URL and username defaults are `jdbc:postgresql://localhost
 .\mvnw.cmd -Dtest=CustomerPersistenceIntegrationTest test
 .\mvnw.cmd -Dtest=CustomerRepositoryIntegrationTest test
 .\mvnw.cmd -Dtest=FlywayMigrationIntegrationTest test
+.\mvnw.cmd -Dtest=CustomerRegistrationIntegrationTest test
+.\mvnw.cmd -Dtest=CustomerServiceTest test
 .\mvnw.cmd clean test
 ```
 
-The connectivity test executes `SELECT 1` using `JdbcTemplate`; the JPA tests persist and query `Customer` records using `EntityManager` and `CustomerRepository`. The Flyway test checks migration version 1 in `flyway_schema_history`. Repository tests run in rollback transactions.
+The connectivity test executes `SELECT 1` using `JdbcTemplate`; the JPA tests persist and query `Customer` records using `EntityManager` and `CustomerRepository`. The Flyway test verifies successful V1/V2 history, current version 2 with no pending migrations, and the complete migrated customer schema. Repository tests run in rollback transactions.
 
 Activate an environment profile in PowerShell for the current session:
 

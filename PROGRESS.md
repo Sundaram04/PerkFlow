@@ -37,43 +37,56 @@ All five Group 1 task-level commits are present on `main` (see Git audit below).
 - Implemented: context test checks profile logging properties; updated documentation records implementation and future scope.
 - Verification record from commit `ac624d4`: 4 tests passed; all profiles and environment overrides were checked; default startup on 8081 was reported. The final audit reruns these checks. The project targets Java release 21, but the recorded runtime is Java 26.0.1.
 
-## Group 2: Database & Persistence — IN PROGRESS
+## Group 2: Database & Persistence — COMPLETE (verified; uncommitted)
 
-### Task 1: PostgreSQL Setup & Database Connectivity — COMPLETE
+### Task 1: PostgreSQL Setup & Database Connectivity — VERIFIED
 
-- Objective: connect Spring Boot to the manually provisioned local PostgreSQL database and verify JDBC connectivity.
-- Implemented: Spring Boot JDBC starter, PostgreSQL runtime driver, common `spring.datasource.*` configuration with standard environment overrides, and `PostgresConnectivityIntegrationTest` using `JdbcTemplate` to execute `SELECT 1`.
-- At the end of Task 1, no JPA/Hibernate, entities, repositories, business tables, migrations, endpoints, security, Kafka, or RabbitMQ had been introduced. Task 2 subsequently adds the first JPA entity and a test-only generated table, as recorded below.
-- Verification: the existing `target/surefire-reports/com.perkflow.PostgresConnectivityIntegrationTest.txt` records 1 test, 0 failures, and 0 errors. The test executes `SELECT 1` using the actual configured PostgreSQL DataSource. This report was present in the inspected repository workspace.
+- Implemented: JDBC starter, PostgreSQL runtime driver, environment-overridable datasource settings, and `PostgresConnectivityIntegrationTest` using `JdbcTemplate`.
+- Exact test: `com.perkflow.PostgresConnectivityIntegrationTest.connectsToPostgresAndExecutesSelectOne`.
+- Latest full-suite report: 1 test, 0 failures, 0 errors, 0 skipped. It executed `SELECT 1` through the configured DataSource.
 
-### Task 2: JPA & Hibernate Fundamentals — COMPLETE
+### Task 2: JPA & Hibernate Fundamentals — VERIFIED
 
-- Implemented at Task 2 completion: `spring-boot-starter-data-jpa`; `Customer` mapping under `com.perkflow.customer.entity`; test-only Hibernate `create-drop` setting; `CustomerPersistenceIntegrationTest` demonstrates persistence-context lifecycle through `EntityManager`. Task 4 replaces that schema setup with Flyway and Hibernate validation.
-- Restrictions preserved: no repositories, CRUD endpoints, relationships, other entities, Flyway, or production schema-generation configuration.
-- Verification: `.\mvnw.cmd -Dtest=CustomerPersistenceIntegrationTest test` passed: 1 test, 0 failures, 0 errors, 0 skipped. The test ran against PostgreSQL and verified `persist()`, `flush()`, `clear()`, `find()`, `detach()`, and `remove()`, including the reloaded customer values. `.\mvnw.cmd clean test` passed: 6 tests, 0 failures, 0 errors, 0 skipped. Surefire reports are in `target/surefire-reports/`. The Maven process requires the externally supplied `SPRING_DATASOURCE_PASSWORD`; it is not stored in the project.
+- Exact test: `com.perkflow.customer.CustomerPersistenceIntegrationTest.persistsReloadsAndDemonstratesEntityLifecycle`.
+- Latest full-suite report: 1 test, 0 failures, 0 errors, 0 skipped. It verifies persist/flush, clear/reload and field values, detach, remove, and absence after deletion. Spring Boot initializes Hibernate against the PostgreSQL database and Flyway schema with `ddl-auto=validate`.
+- `Customer` includes the restored `@Version Long version` mapping from commit `4f0dbc7`. The latest full suite passed its PostgreSQL-backed lifecycle test against the V2 schema.
 
-### Task 3: Spring Data JPA Repositories & Entity Relationships — IN PROGRESS
+### Task 3: Spring Data JPA Repositories & Entity Relationships — VERIFIED
 
-- Implemented: `CustomerRepository` extends `JpaRepository<Customer, Long>` and declares derived email lookup, email existence, and name lookup methods. PostgreSQL-backed integration test cases cover save/generated ID, lookups, exists, missing email, and delete with unique values and rollback transactions.
-- Relationship decision: `Customer` is the only domain entity, so no relationship is mapped. A future customer-owned row may own a lazy many-to-one foreign key to `Customer`; cascade behavior is deferred until a concrete entity and lifecycle are defined.
-- Verification: `.\mvnw.cmd -DskipTests test-compile` passed and compiled the application and test sources with `--release 21`. PostgreSQL-backed tests and `.\mvnw.cmd clean test` have not run for Task 3 because `SPRING_DATASOURCE_PASSWORD` is unavailable in the current tool shell. Do not mark Task 3 complete until the real PostgreSQL integration test and full suite pass.
+- `CustomerRepository` provides derived email/name queries and existence checking; no relation is mapped because Customer is the only entity.
+- Exact test class: `com.perkflow.customer.CustomerRepositoryIntegrationTest`.
+- Latest full-suite report: 5 tests, 0 failures, 0 errors, 0 skipped. Coverage includes generated ID, find by ID/email/name, exists, missing email, and delete, using rollback transactions.
 
-### Task 4: Flyway Database Migrations — IN PROGRESS
+### Task 4: Flyway Database Migrations — VERIFIED
 
-- Implemented: Flyway core and PostgreSQL module; V1 migration for `customers`; Hibernate `ddl-auto=validate`; explicit Flyway clean disable; removed test-context `create-drop` overrides; added migration history/table integration test.
-- Verification: not run against PostgreSQL. The current execution environment has no `SPRING_DATASOURCE_PASSWORD` and no local listener on port 5432. Do not mark Task 4 complete until Flyway history, repository/persistence integration tests, and the full suite pass.
+- V1 creates the initial customer table. The existing V2 migration from commit `4f0dbc7` adds `version BIGINT NOT NULL DEFAULT 0`; that exact migration file is restored to this branch without editing V1 or V2 contents. `Customer` now restores the matching `@Version Long version` mapping.
+- `spring.jpa.hibernate.ddl-auto=validate` remains enabled and `spring.flyway.clean-disabled=true` remains configured.
+- Exact test: `com.perkflow.FlywayMigrationIntegrationTest.appliesVersionedCustomerSchemaAndCreatesExpectedTable`. It asserts successful V1/V2 history, Flyway current version 2 with no pending migrations, all four ordered columns, types, nullability, lengths, version default, identity settings, primary key, and named email unique constraint.
+- The user confirmed V1 and V2 are successfully applied and the database version column is `BIGINT NOT NULL DEFAULT 0`. The latest full suite passed the revised test; no database or Flyway history was modified by this work.
 
-### Task 5 — NOT STARTED
+### Task 5: Customer Registration — VERIFIED
 
-No work for later Group 2 tasks has been started.
+- Implemented: validated request/response DTOs, `POST /api/v1/customers`, transactional service persistence, duplicate-email handling, and common 400/409 error responses.
+- Exact test class: `com.perkflow.customer.CustomerRegistrationIntegrationTest`.
+- `com.perkflow.customer.CustomerRegistrationIntegrationTest` — 8 passed. Covers HTTP 201, independently reloaded persisted ID/name/email, blank/invalid/missing fields, malformed JSON, duplicate-email 409, and name/email maximum lengths.
+- `com.perkflow.customer.CustomerServiceTest` — 2 passed. Covers PostgreSQL SQLSTATE `23505` mapping to conflict and propagation of unrelated SQLSTATE `23502`.
 
-## Groups 3–16 — NOT STARTED
+### Full-suite evidence and verification notes
 
-The repository baseline, its five commits, and the available original Task 1 brief contain no titles or descriptions for Groups 3–16. They are listed by number to preserve the 16-group tracker without inventing roadmap content.
+- The user ran Maven Wrapper clean test in local PowerShell. Current Surefire reports dated 2026-12-01 08:08 show eight classes and 22 tests: 22 passed, 0 failures, 0 errors, 0 skipped. Class totals: application context (1), PostgreSQL connectivity (1), Customer persistence (1), repository (5), Flyway (1), registration (8), customer service (2), and exception handling (3). The user reported BUILD SUCCESS in 21.178 seconds; the XML reports corroborate the counts.
+- Hibernate schema validation is enabled. Flyway recognizes V1 and V2 as applied, reports current version 2, and has no pending migrations. The previous 18-test report and the earlier failing three-column assertion are superseded by this verified 22-test run.
+- No Group 2 verification remains pending. The 22-test full suite passed, and all Group 2 tasks are verified. Changes remain unstaged and uncommitted for user review.
+
+## Group 3 — NOT STARTED
+
+Per the user's clarified scope, Group 3 is Customer Service and APIs: customer retrieval by ID/profile and customer profile update, including rename functionality where appropriate. No Group 3 endpoints or integration tests have been started. The existing uncommitted `CustomerService.renameCustomer` helper and `Customer.renameTo` mutator are partial code without an API or test; they have not been extended as Group 3 work. Group 3 remains not started pending the user's review.
+
+## Groups 4–16 — NOT STARTED
+
+The repository baseline and available original Task 1 brief do not record scopes for Groups 4–16. They are listed by number to preserve the 16-group tracker without inventing roadmap content.
 
 | Group | Status | Recorded title/scope |
 | ---: | --- | --- |
-| 3 | NOT STARTED | Not recorded in repository |
 | 4 | NOT STARTED | Not recorded in repository |
 | 5 | NOT STARTED | Not recorded in repository |
 | 6 | NOT STARTED | Not recorded in repository |
@@ -92,7 +105,7 @@ The repository baseline, its five commits, and the available original Task 1 bri
 
 No project Definition of Done was present in the repository baseline, Git history, or supplied Task 1 brief. It is intentionally not reconstructed or invented here. If a canonical roadmap/DoD exists elsewhere, it should be added from that source before this tracker is treated as preserving those original details.
 
-## Final audit verification
+## Group 1 final audit verification (historical)
 
 Status: COMPLETE.
 
@@ -109,4 +122,4 @@ Status: COMPLETE.
 - Initial status before this documentation audit: clean; branch `main` matched `origin/main` at `ac624d4`.
 - Five task commits are present in order: `d11bec1` Task 1, `51da96a` Task 2, `c77e392` Task 3, `a3c2274` Task 4, and `ac624d4` Task 5.
 - The latest Group 1 commit is `ac624d4 test: strengthen configuration tests and finalize group 1`.
-- The Group 1 audit did not modify existing commits. Current Group 2 work is uncommitted; no commit or push has been made.
+- The Group 1 audit did not modify existing commits. The Group 2 implementation and documentation edits in the current working tree remain uncommitted and unstaged; no Git mutation commands have been run.

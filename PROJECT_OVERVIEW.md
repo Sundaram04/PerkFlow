@@ -8,7 +8,7 @@ The initial brief also names service-oriented architecture and synchronous REST/
 
 ## Current implementation
 
-Group 1, Project Foundation & Environment, is complete. Group 2, Database & Persistence, is now in progress. Implemented capabilities include:
+Group 1, Project Foundation & Environment, is complete. Group 2, Database & Persistence, is complete and verified. The latest user-run full suite passed all 22 tests against PostgreSQL. Flyway validated V1 and V2 with no pending migrations; Hibernate validates the resulting schema. Implemented capabilities include:
 
 - Spring Boot startup in the `com.perkflow` root package.
 - Common and `dev`, `test`, and `prod` properties files with environment-variable overrides.
@@ -17,9 +17,9 @@ Group 1, Project Foundation & Environment, is complete. Group 2, Database & Pers
 - SLF4J logging through the Logback infrastructure supplied by Spring Boot.
 - Context/configuration tests and MockMvc tests using a test-only controller.
 - PostgreSQL JDBC DataSource configuration and a `JdbcTemplate` connectivity integration test (`SELECT 1`); database verification status is recorded in [PROGRESS.md](PROGRESS.md).
-- A `Customer` JPA mapping, verified PostgreSQL-backed `EntityManager` lifecycle integration test, and `CustomerRepository` with derived queries. Repository tests are implemented and awaiting PostgreSQL verification. This is persistence groundwork only; no customer service or production CRUD operations exist.
+- A `Customer` JPA mapping with `@Version`, `CustomerRepository` with derived queries, Flyway V1/V2 migrations, and customer registration with validation, DTOs, service-layer persistence, and duplicate-email conflict handling. Customer retrieval and profile update APIs are not implemented.
 
-No production API routes, reward domain model, business tables, persistence repositories, authentication, or message broker currently exists. The `Customer` entity is the first persistence mapping. The application expects the local database and role to be provisioned outside the app. Exact titles for Groups 3–16 and the project Definition of Done were not present in the tracked baseline or the original Task 1 brief available in this repository context; see [PROGRESS.md](PROGRESS.md).
+The registration route is the only production business API route. No reward domain model, authentication, or message broker exists. The `Customer` entity is the first persistence mapping. The application expects the local database and role to be provisioned outside the app. The user has classified customer registration as Group 2 Task 5 and described profile retrieval and update as Group 3; see [PROGRESS.md](PROGRESS.md). Exact scopes for Groups 4–16 and the project Definition of Done are not recorded in the repository.
 
 ## Technology baseline
 
