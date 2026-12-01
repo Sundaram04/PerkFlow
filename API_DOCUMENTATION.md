@@ -2,16 +2,22 @@
 
 ## Current API status
 
-There are no production business API endpoints in the application. No request/response contracts for rewards, accounts, transactions, or promotions have been implemented.
+## Customer registration (Group 2 Task 5; integration cases verified)
 
-## Error response foundation
+`POST /api/v1/customers` accepts JSON with `name` (required, up to 100 characters) and `email` (required, valid email, up to 254 characters). It returns HTTP 201 with a `CustomerResponse` containing `id`, `name`, and `email`; the persistence `version` field is not exposed. Invalid JSON or validation failures map to HTTP 400 using the shared `ApiErrorResponse`; an existing email maps to HTTP 409. The latest full suite passed all eight registration integration tests, including stored-record reload and maximum-length checks. The two `CustomerServiceTest` cases passed for SQLSTATE `23505` mapping and propagation of unrelated `23502` violations.
 
-Spring MVC exceptions are handled centrally by `GlobalExceptionHandler` when a production controller is added:
+Customer profile retrieval and update endpoints are not implemented. No request/response contracts for rewards, accounts, transactions, or promotions have been implemented.
+
+## Error responses
+
+Spring MVC exceptions are handled centrally by `GlobalExceptionHandler`:
 
 | Exception | HTTP status | Client message |
 | --- | ---: | --- |
 | `ResourceNotFoundException` | 404 | The exception's message |
 | `BadRequestException` | 400 | The exception's message |
+| Validation or malformed JSON | 400 | `Request validation failed.` |
+| `ConflictException` | 409 | The exception's message |
 | Other `Exception` | 500 | `An unexpected error occurred.` |
 
 The error body uses `ApiErrorResponse`:

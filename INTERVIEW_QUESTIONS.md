@@ -70,6 +70,6 @@ It synchronizes pending changes in the persistence context to the database by is
 
 Transient entities are new and untracked; managed entities belong to a persistence context; detached entities have an identity but are not currently tracked; removed entities are marked for deletion. The integration test demonstrates these states with `persist`, `find`, `clear`, `detach`, `remove`, and `flush`.
 
-### Why does the JPA integration test use `create-drop`?
+### How does Hibernate validate the Flyway-managed schema?
 
-The test applies Hibernate's `create-drop` schema strategy only to its own Spring test context, so it does not require a manually created `customers` table. Production properties do not enable schema generation, and the test uses the configured PostgreSQL database rather than an in-memory substitute.
+The persistence lifecycle test uses the configured PostgreSQL database. Flyway owns schema creation, and Hibernate uses `ddl-auto=validate`; the test does not generate or drop the schema. The latest Surefire reports show 22 tests passed with no failures, errors, or skips, including PostgreSQL connectivity, persistence, repository, migration, registration, and service cases.

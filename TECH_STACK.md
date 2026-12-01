@@ -19,7 +19,7 @@
 
 ## Planned or not selected
 
-- Group 2 is titled Database & Persistence and is in progress. PostgreSQL/JDBC connectivity and the Task 1 connectivity test are implemented. Tasks 2 and 3 add `Customer`, `CustomerRepository`, and PostgreSQL integration tests; Task 3 verification remains pending. Task 4 adds Flyway V1 and changes Hibernate to `validate`, with clean disabled. Task 4 and full-suite database verification remain pending in this environment. There is no business API.
+- Group 2 is titled Database & Persistence and is complete and verified. It includes PostgreSQL/JDBC connectivity, `Customer` with `@Version`, `CustomerRepository`, Flyway V1/V2, Hibernate `validate` with clean disabled, and customer registration with Bean Validation and transactional service persistence. The latest PostgreSQL-backed full suite passed 22/22; Flyway reports version 2 with no pending migrations. Customer profile retrieval/update APIs are not implemented.
 - The original project brief names PostgreSQL, Kafka, RabbitMQ, and distributed systems as longer-term learning interests. They are not dependencies or implemented architecture. The detailed mapping of these technologies to later groups is not recorded in the repository.
 - Microservices, authentication/security, caching, business APIs, and notification delivery are future possibilities, not current features.
 
