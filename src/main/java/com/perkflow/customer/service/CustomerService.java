@@ -1,3 +1,4 @@
+
 package com.perkflow.customer.service;
 
 import com.perkflow.customer.dto.CustomerRegistrationRequest;
@@ -7,8 +8,8 @@ import com.perkflow.customer.repository.CustomerRepository;
 import com.perkflow.exception.ConflictException;
 import com.perkflow.exception.ResourceNotFoundException;
 import java.sql.SQLException;
-import org.springframework.stereotype.Service;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +31,12 @@ public class CustomerService {
         try {
             Customer customer = customerRepository.saveAndFlush(
                     new Customer(request.name(), request.email()));
-            return new CustomerResponse(customer.getId(), customer.getName(), customer.getEmail());
+
+            return new CustomerResponse(
+                    customer.getId(),
+                    customer.getName(),
+                    customer.getEmail()
+            );
         } catch (DataIntegrityViolationException exception) {
             if (hasUniqueViolationSqlState(exception)) {
                 throw new ConflictException("A customer with this email already exists.");
@@ -50,12 +56,16 @@ public class CustomerService {
 
     private boolean hasUniqueViolationSqlState(Throwable throwable) {
         Throwable cause = throwable;
+
         while (cause != null) {
-            if (cause instanceof SQLException sqlException && "23505".equals(sqlException.getSQLState())) {
+            if (cause instanceof SQLException sqlException
+                    && "23505".equals(sqlException.getSQLState())) {
                 return true;
             }
+
             cause = cause.getCause();
         }
+
         return false;
     }
 }
