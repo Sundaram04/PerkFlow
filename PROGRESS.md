@@ -77,9 +77,26 @@ All five Group 1 task-level commits are present on `main` (see Git audit below).
 - Hibernate schema validation is enabled. Flyway recognizes V1 and V2 as applied, reports current version 2, and has no pending migrations. The previous 18-test report and the earlier failing three-column assertion are superseded by this verified 22-test run.
 - No Group 2 verification remains pending. The 22-test full suite passed, and all Group 2 tasks are verified. Changes remain unstaged and uncommitted for user review.
 
-## Group 3 — NOT STARTED
+## Group 3 — IMPLEMENTATION AND DOCUMENTATION COMPLETE; LOCAL TEST VERIFICATION PENDING
 
-Per the user's clarified scope, Group 3 is Customer Service and APIs: customer retrieval by ID/profile and customer profile update, including rename functionality where appropriate. No Group 3 endpoints or integration tests have been started. The existing uncommitted `CustomerService.renameCustomer` helper and `Customer.renameTo` mutator are partial code without an API or test; they have not been extended as Group 3 work. Group 3 remains not started pending the user's review.
+Group 3 adds customer service APIs on top of Group 2 registration and persistence. The code and test sources for Parts 1–5 are present. The user reported local verification for Parts 1–2; no results for Parts 3–5 or a complete Group 3 suite have been reported or produced in this documentation pass, so Group 3 is not marked verified or complete. Part 6 documentation is updated; all project changes remain unstaged for review.
+
+| Part | Scope | Implementation | Test source | Local verification |
+| ---: | --- | --- | --- | --- |
+| 1 | Retrieve customer by ID | Implemented: `GET /api/v1/customers/{customerId}` returns `CustomerResponse`; missing IDs map to 404. | `CustomerRetrievalIntegrationTest` (2 cases) | User reported local verification; exact output/count not recorded here |
+| 2 | Update customer profile name | Implemented: `PUT /api/v1/customers/{customerId}` accepts a validated name and preserves ID/email. | `CustomerProfileUpdateIntegrationTest` (6 cases) | User reported local verification; exact output/count not recorded here |
+| 3 | Delete customer | Implemented: `DELETE /api/v1/customers/{customerId}` returns empty 204; missing or repeated deletion maps to 404. | `CustomerDeletionIntegrationTest` (3 cases) | Pending local run |
+| 4 | List, paginate, sort | Implemented via `findAll(Pageable)`, page defaults 0/10, maximum size 100, fields `id`/`name`/`email`, directions `asc`/`desc`. | `CustomerListingIntegrationTest` (10 cases) | Pending local run |
+| 5 | Test, review, harden | Implemented: response mapping centralized, rename/update share a private transactional helper, malformed numeric parameters use the common 400 error body, and the persistence fixture uses a unique email. | Existing customer tests plus `GlobalExceptionHandlerTest` (5 cases); test source contains 42 cases across customer and exception suites. | Pending local run |
+| 6 | Documentation and finalization | Existing API, architecture, learning, interview, progress, overview, README, and schema records updated/reviewed against source. | Documentation/source consistency review and `git diff --check` | Completed; Maven not run |
+
+Registration remains Group 2 Task 5. The existing registration integration suite has 8 cases; `CustomerServiceTest` has 2 cases including simulated PostgreSQL SQLSTATE `23505` handling. The Group 2 full-suite result of 22 passed tests remains historical evidence for Group 2 only and does not verify Group 3.
+
+Run the full suite locally with PostgreSQL and `SPRING_DATASOURCE_PASSWORD` available:
+
+```powershell
+.\mvnw.cmd clean test
+```
 
 ## Groups 4–16 — NOT STARTED
 

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.perkflow.customer.entity.Customer;
+import java.util.UUID;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,8 @@ class CustomerPersistenceIntegrationTest {
 
     @Test
     void persistsReloadsAndDemonstratesEntityLifecycle() {
-        Customer customer = new Customer("Ada Lovelace", "ada.lovelace@example.com");
+        String email = "ada-lovelace-" + UUID.randomUUID() + "@example.com";
+        Customer customer = new Customer("Ada Lovelace", email);
 
         // A newly constructed entity is transient.
         assertNull(customer.getId());
@@ -41,7 +43,7 @@ class CustomerPersistenceIntegrationTest {
         assertNotNull(reloaded);
         assertTrue(entityManager.contains(reloaded)); // find returns a managed entity
         assertEquals("Ada Lovelace", reloaded.getName());
-        assertEquals("ada.lovelace@example.com", reloaded.getEmail());
+        assertEquals(email, reloaded.getEmail());
 
         entityManager.detach(reloaded);
         assertFalse(entityManager.contains(reloaded)); // detached

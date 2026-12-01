@@ -4,7 +4,7 @@ PerkFlow is a Java/Spring learning project for a rewards platform. The long-term
 
 ## Current status
 
-Group 1, Project Foundation & Environment, and Group 2, Database & Persistence, are complete. The latest PostgreSQL-backed full suite passed 22/22 tests. Flyway V1/V2 are applied with no pending migrations, and Hibernate validates the schema. V2 adds `version BIGINT NOT NULL DEFAULT 0`, paired with JPA `@Version`. Registration exposes `POST /api/v1/customers`, validates request fields, persists through a service, and maps duplicate email to HTTP 409. Customer profile retrieval and update APIs are not implemented. Authentication and messaging are not implemented.
+Group 1, Project Foundation & Environment, and Group 2, Database & Persistence, are complete; the reported PostgreSQL-backed Group 2 suite passed 22/22 tests. Group 3 customer APIs are implemented. The user reported local verification for retrieval and profile update; deletion, listing, and hardening tests remain unverified. Flyway V1/V2 are applied with no pending migrations, and Hibernate validates the schema. V2 adds `version BIGINT NOT NULL DEFAULT 0`, paired with JPA `@Version`. Customer endpoints support registration, retrieval by ID, name-only profile update, deletion, and paginated/sorted listing. Authentication and messaging are not implemented.
 
 ## Current technologies
 
@@ -25,8 +25,7 @@ See [TECH_STACK.md](TECH_STACK.md) for implemented, planned, and supporting tech
 .\mvnw.cmd spring-boot:run
 ```
 
-The default server port is 8081. Customer registration is available at `/api/v1/customers`; the root URL itself is not an application API.
-The local PostgreSQL-backed full application test suite passed 22 tests with no failures, errors, or skips. Flyway applies versioned schema migrations at startup; V1 and V2 are applied with no pending migrations. Hibernate validates the mapped schema and does not create or update it. Flyway clean is disabled.
+The default server port is 8081. Customer routes are rooted at `/api/v1/customers`; the root URL itself is not an application API. Group 2's reported local full suite passed 22 tests with no failures, errors, or skips. Retrieval and profile update verification was reported by the user; remaining Group 3 tests still need local verification. Flyway applies versioned schema migrations at startup; V1 and V2 are applied with no pending migrations. Hibernate validates the mapped schema and does not create or update it. Flyway clean is disabled.
 
 ## Local PostgreSQL setup
 
@@ -48,7 +47,12 @@ The common datasource URL and username defaults are `jdbc:postgresql://localhost
 .\mvnw.cmd -Dtest=CustomerRepositoryIntegrationTest test
 .\mvnw.cmd -Dtest=FlywayMigrationIntegrationTest test
 .\mvnw.cmd -Dtest=CustomerRegistrationIntegrationTest test
+.\mvnw.cmd -Dtest=CustomerRetrievalIntegrationTest test
+.\mvnw.cmd -Dtest=CustomerProfileUpdateIntegrationTest test
+.\mvnw.cmd -Dtest=CustomerDeletionIntegrationTest test
+.\mvnw.cmd -Dtest=CustomerListingIntegrationTest test
 .\mvnw.cmd -Dtest=CustomerServiceTest test
+.\mvnw.cmd -Dtest=GlobalExceptionHandlerTest test
 .\mvnw.cmd clean test
 ```
 

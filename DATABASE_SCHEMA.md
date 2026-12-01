@@ -21,11 +21,11 @@ The password is supplied through `SPRING_DATASOURCE_PASSWORD` and is not stored 
 | `email` (`String`) | Column `email` | Required, unique, maximum length 254 |
 | `version` (`Long`) | Column `version` | Required, default 0; `@Version` optimistic-lock field |
 
-This is the initial persistence mapping used by the customer registration feature. PostgreSQL-backed persistence and registration tests passed in the reported full suite. Customer profile retrieval and update APIs are not implemented.
+This mapping is shared by customer registration and the Group 3 customer service APIs. Retrieval, profile update, deletion, and listing use the existing `customers` table; Group 3 introduces no schema or migration changes. The reported Group 2 PostgreSQL-backed suite verified the persistence mapping. The user reported local verification for retrieval and profile update; deletion and listing verification remains pending.
 
 ## Repository and relationship status
 
-`com.perkflow.customer.repository.CustomerRepository` extends `JpaRepository<Customer, Long>`. It adds derived lookups by email and name plus an email existence check; the standard CRUD operations come from `JpaRepository`. Repository integration tests exercise these operations against PostgreSQL and roll back their test transactions.
+`com.perkflow.customer.repository.CustomerRepository` extends `JpaRepository<Customer, Long>`. It adds derived lookups by email and name plus an email existence check; standard CRUD operations and `findAll(Pageable)` come from `JpaRepository`. The listing service uses pageable queries instead of loading all customers into memory. Repository integration tests exercise persistence against PostgreSQL and roll back their test transactions.
 
 `Customer` is currently the only domain entity, so no entity relationship is mapped. Relationship implementation is deferred until a real related domain entity is introduced. At that point, the foreign-key owner, fetch behavior (lazy by default), and any cascade behavior should follow the actual domain ownership and lifecycle. No cascade is assumed in advance.
 
